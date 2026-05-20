@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIOD TBML Stakeholder Analysis</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f6fa;
+    --card-bg: #ffffff;
+    --text: #14213d;
+    --text-muted: #5a6478;
+    --border: #e3e7ef;
+    --header-bg: #0C447C;
+    --header-text: #ffffff;
+    --header-meta: #b8d0ec;
+    --quad-bg-a: rgba(12,68,124,0.04);
+    --quad-bg-b: rgba(12,68,124,0.02);
+    --axis: #6e7790;
+    --grid: #eef0f6;
+    --chip-bg: #f1f4f9;
+    --chip-bg-active: #0C447C;
+    --chip-text-active: #ffffff;
+    --tooltip-bg: rgba(20,33,61,0.96);
+    --tooltip-text: #ffffff;
+    --cat-dutch: #185FA5;
+    --cat-euro: #534AB7;
+    --cat-world: #3B6D11;
+    --cat-platform: #BA7517;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not(.force-light) {
+      --bg: #0f172a;
+      --card-bg: #161e33;
+      --text: #e6ebf5;
+      --text-muted: #97a1b8;
+      --border: #28324d;
+      --quad-bg-a: rgba(255,255,255,0.025);
+      --quad-bg-b: rgba(255,255,255,0.012);
+      --axis: #97a1b8;
+      --grid: #28324d;
+      --chip-bg: #1f2942;
+      --chip-bg-active: #185FA5;
+      --tooltip-bg: rgba(230,235,245,0.96);
+      --tooltip-text: #14213d;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .page { padding: 16px; }
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(20,33,61,0.05);
+  }
+
+  /* Header */
+  .header {
+    background: var(--header-bg);
+    color: var(--header-text);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .badge {
+    width: 44px; height: 44px;
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--header-bg);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 13px;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+    box-shadow: inset 0 0 0 2px rgba(12,68,124,0.15);
+  }
+  .header-text { flex: 1; min-width: 0; }
+  .header-title { font-size: 15px; font-weight: 700; letter-spacing: 0.2px; }
+  .header-sub { font-size: 11.5px; opacity: 0.85; margin-top: 2px; }
+  .header-meta {
+    color: var(--header-meta);
+    font-size: 11px;
+    text-align: right;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    background: var(--card-bg);
+  }
+  .toolbar-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .toolbar-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    margin-right: 4px;
+  }
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--chip-bg);
+    color: var(--text);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .chip:hover { border-color: var(--header-bg); }
+  .chip.active {
+    background: var(--chip-bg-active);
+    color: var(--chip-text-active);
+    border-color: var(--chip-bg-active);
+  }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .toolbar-spacer { flex: 1; }
+
+  /* Canvas */
+  .canvas-wrap {
+    position: relative;
+    background: var(--card-bg);
+    padding: 12px 20px 8px;
+  }
+  canvas {
+    width: 100%;
+    height: 520px;
+    display: block;
+    border-radius: 6px;
+  }
+  .tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: var(--tooltip-bg);
+    color: var(--tooltip-text);
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    line-height: 1.4;
+    max-width: 260px;
+    opacity: 0;
+    transition: opacity 0.1s;
+    z-index: 10;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+  }
+  .tooltip.show { opacity: 1; }
+  .tooltip-title { font-weight: 700; margin-bottom: 2px; }
+  .tooltip-cat { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; color: #fff; margin-bottom: 4px; }
+  .tooltip-scores { font-size: 11px; opacity: 0.9; }
+  .tooltip-tags { margin-top: 4px; font-size: 10.5px; opacity: 0.85; }
+
+  /* Legend */
+  .legend {
+    padding: 10px 20px;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .legend-item .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .legend-sep { width: 1px; height: 16px; background: var(--border); margin: 0 4px; }
+
+  /* Detail panel */
+  .detail {
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.25s ease, padding 0.25s ease;
+    background: var(--card-bg);
+  }
+  .detail.open {
+    max-height: 1200px;
+    padding: 16px 20px;
+  }
+  .detail-head {
+    display: flex; align-items: flex-start; gap: 10px;
+    margin-bottom: 8px;
+  }
+  .detail-cat {
+    padding: 2px 8px; border-radius: 4px; color: #fff;
+    font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .detail-name { font-size: 16px; font-weight: 700; flex: 1; }
+  .detail-close {
+    background: transparent; border: 1px solid var(--border);
+    border-radius: 999px; width: 24px; height: 24px;
+    line-height: 1; cursor: pointer; color: var(--text-muted);
+    font-size: 14px; padding: 0;
+  }
+  .detail-close:hover { color: var(--text); border-color: var(--text-muted); }
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 24px;
+    margin-top: 8px;
+  }
+  .detail-section h4 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    margin: 0 0 4px;
+    font-weight: 600;
+  }
+  .detail-section p { margin: 0; font-size: 12.5px; }
+  .strength-bar {
+    height: 8px; background: var(--chip-bg); border-radius: 999px; overflow: hidden;
+    margin-top: 4px;
+  }
+  .strength-fill { height: 100%; background: var(--header-bg); border-radius: 999px; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tag {
+    background: var(--chip-bg);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 2px 8px; border-radius: 4px; font-size: 11px;
+  }
+  .note {
+    margin-top: 10px;
+    padding: 8px 10px;
+    background: rgba(186,117,23,0.10);
+    border-left: 3px solid var(--cat-platform);
+    font-size: 12px;
+    border-radius: 4px;
+  }
+  .topics-list { margin: 0; padding-left: 16px; font-size: 12.5px; }
+  .topics-list li { margin-bottom: 2px; }
+
+  /* Summary grid */
+  .summary {
+    padding: 16px 20px 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    background: var(--card-bg);
+  }
+  .sum-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    background: var(--bg);
+  }
+  .sum-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .sum-list { margin: 0; padding: 0; list-style: none; font-size: 12.5px; }
+  .sum-list li {
+    display: flex; align-items: center; gap: 8px;
+    padding: 3px 0;
+  }
+  .sum-list .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .sum-rank {
+    display: inline-block;
+    width: 18px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+  }
+  .cluster {
+    margin-bottom: 8px;
+  }
+  .cluster:last-child { margin-bottom: 0; }
+  .cluster-title { font-weight: 600; font-size: 11.5px; margin-bottom: 2px; }
+  .cluster-members { color: var(--text-muted); font-size: 11.5px; }
+
+  @media (max-width: 720px) {
+    .summary { grid-template-columns: 1fr; }
+    .detail-grid { grid-template-columns: 1fr; }
+    canvas { height: 460px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="card">
+
+    <!-- Header -->
+    <div class="header">
+      <div class="badge">FIOD</div>
+      <div class="header-text">
+        <div class="header-title">TBML Stakeholder analysis</div>
+        <div class="header-sub">Fiscale Inlichtingen- en Opsporingsdienst — trade-based money laundering investigation landscape</div>
+      </div>
+      <div class="header-meta">Ministry of Finance<br>Internal use</div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <span class="toolbar-label">View</span>
+        <button class="chip view-chip active" data-view="matrix">Power / Interest matrix</button>
+        <button class="chip view-chip" data-view="network">Network around FIOD</button>
+      </div>
+      <div class="toolbar-spacer"></div>
+      <div class="toolbar-group" id="filterGroup">
+        <span class="toolbar-label">Filter</span>
+        <button class="chip filter-chip active" data-filter="all">All</button>
+        <button class="chip filter-chip" data-filter="dutch"><span class="dot" style="background:#185FA5"></span>Dutch</button>
+        <button class="chip filter-chip" data-filter="european"><span class="dot" style="background:#534AB7"></span>European</button>
+        <button class="chip filter-chip" data-filter="world"><span class="dot" style="background:#3B6D11"></span>World</button>
+        <button class="chip filter-chip" data-filter="platform"><span class="dot" style="background:#BA7517"></span>Collaboration platforms</button>
+      </div>
+    </div>
+
+    <!-- Canvas -->
+    <div class="canvas-wrap">
+      <canvas id="canvas"></canvas>
+      <div class="tooltip" id="tooltip"></div>
+    </div>
+
+    <!-- Legend -->
+    <div class="legend">
+      <span class="legend-item"><span class="dot" style="background:#185FA5"></span>Dutch</span>
+      <span class="legend-item"><span class="dot" style="background:#534AB7"></span>European</span>
+      <span class="legend-item"><span class="dot" style="background:#3B6D11"></span>World</span>
+      <span class="legend-item"><span class="dot" style="background:#BA7517"></span>Collaboration platforms</span>
+      <span class="legend-sep"></span>
+      <span>Node size = influence · Click any node for details</span>
+    </div>
+
+    <!-- Detail panel -->
+    <div class="detail" id="detail">
+      <div class="detail-head">
+        <span class="detail-cat" id="detailCat">Dutch</span>
+        <div class="detail-name" id="detailName">Name</div>
+        <button class="detail-close" id="detailClose" aria-label="Close">×</button>
+      </div>
+      <div class="detail-grid">
+        <div class="detail-section">
+          <h4>Description</h4>
+          <p id="detailDesc"></p>
+        </div>
+        <div class="detail-section">
+          <h4>Role in FIOD TBML operations</h4>
+          <p id="detailRole"></p>
+        </div>
+        <div class="detail-section">
+          <h4>Key collaboration topics</h4>
+          <ul class="topics-list" id="detailTopics"></ul>
+        </div>
+        <div class="detail-section">
+          <h4>Example initiatives</h4>
+          <ul class="topics-list" id="detailInit"></ul>
+        </div>
+        <div class="detail-section">
+          <h4>Relationship strength <span id="detailStrengthVal" style="float:right;font-weight:600;color:var(--text)"></span></h4>
+          <div class="strength-bar"><div class="strength-fill" id="detailStrength"></div></div>
+        </div>
+        <div class="detail-section">
+          <h4>Tags</h4>
+          <div class="tag-row" id="detailTags"></div>
+        </div>
+      </div>
+      <div id="detailNote"></div>
+    </div>
+
+    <!-- Summary grid -->
+    <div class="summary">
+      <div class="sum-card">
+        <div class="sum-title">Top tier by influence</div>
+        <ol class="sum-list" id="sumInfluence"></ol>
+      </div>
+      <div class="sum-card">
+        <div class="sum-title">Top tier by operational relevance for TBML</div>
+        <ol class="sum-list" id="sumRelevance"></ol>
+      </div>
+      <div class="sum-card">
+        <div class="sum-title">Collaboration clusters</div>
+        <div id="sumClusters">
+          <div class="cluster"><div class="cluster-title">Core TBML enforcement</div><div class="cluster-members">FIOD · OM · Douane · Politie</div></div>
+          <div class="cluster"><div class="cluster-title">Trade finance intelligence</div><div class="cluster-members">AMLC · FIU-NL · Belastingdienst · DNB</div></div>
+          <div class="cluster"><div class="cluster-title">EU legal cooperation</div><div class="cluster-members">Eurojust · EPPO · Europol · OLAF</div></div>
+          <div class="cluster"><div class="cluster-title">Global standards &amp; enforcement</div><div class="cluster-members">J5 · FATF · WCO · OECD</div></div>
+        </div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-title">High-priority TBML relationships</div>
+        <ul class="sum-list" id="sumPriority">
+          <li><span class="dot" style="background:#185FA5"></span>FIOD ↔ Douane — primary border intelligence</li>
+          <li><span class="dot" style="background:#185FA5"></span>FIOD ↔ OM — prosecution of trade fraud</li>
+          <li><span class="dot" style="background:#BA7517"></span>FIOD ↔ AMLC — TBML typologies and signals</li>
+          <li><span class="dot" style="background:#534AB7"></span>FIOD ↔ Europol — cross-border intelligence</li>
+          <li><span class="dot" style="background:#BA7517"></span>FEC platform — multi-agency TBML coordination</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  // ---- Category palette ----
+  const CAT = {
+    dutch:    { label: 'Dutch',                   color: '#185FA5' },
+    european: { label: 'European',                color: '#534AB7' },
+    world:    { label: 'World',                   color: '#3B6D11' },
+    platform: { label: 'Collaboration platform',  color: '#BA7517' }
+  };
+
+  // ---- Stakeholder data (21 nodes; DNB moved to Dutch tier) ----
+  const STAKEHOLDERS = [
+    // Dutch
+    { id:'FIOD', name:'FIOD', category:'dutch', power:100, interest:100, radius:30, strength:100,
+      description:'The Fiscale Inlichtingen- en Opsporingsdienst — Dutch fiscal intelligence and investigation service under the Ministry of Finance.',
+      role:'Leads criminal TBML investigations targeting over- and under-invoicing, phantom shipments, falsified trade documents, and misuse of free trade zones.',
+      topics:['Trade document fraud','Over- and under-invoicing','Free trade zone misuse','Phantom shipments','Trade finance abuse'],
+      initiatives:['Criminal TBML case-building','Joint investigations with Douane','Embedded AMLC typology work'],
+      tags:['Lead investigator','Criminal cases','Anchor'] },
+
+    { id:'OM', name:'Openbaar Ministerie (OM)', category:'dutch', power:90, interest:85, radius:24, strength:92,
+      description:'Public Prosecution Service. Decides on prosecution, directs FIOD investigations, and brings TBML cases to the judiciary.',
+      role:'Authorises and prosecutes TBML cases; directs FIOD investigations; brings cases to the judiciary.',
+      topics:['Prosecution strategy','Case authorisation','Charging decisions','Plea and settlement'],
+      initiatives:['Functioneel Parket dedicated financial-crime prosecution','TBML case prosecution pipeline'],
+      tags:['Prosecutor','Direction-giver'] },
+
+    { id:'Judiciary', name:'Judiciary', category:'dutch', power:88, interest:40, radius:22, strength:65,
+      description:'Dutch courts adjudicating financial crime cases brought by the OM. The final decision-maker in TBML prosecutions.',
+      role:'Receives cases brought by the OM and is the final adjudicating body in TBML prosecutions. High influence, lower interest in operational cooperation.',
+      topics:['Adjudication','Sentencing','Case law on TBML'],
+      initiatives:['TBML case rulings','Asset confiscation orders'],
+      tags:['Court','Adjudicator'] },
+
+    { id:'Douane', name:'Douane', category:'dutch', power:88, interest:90, radius:24, strength:96,
+      description:'Dutch Customs. Primary operational partner for FIOD — controls physical goods flows at borders and detects customs fraud.',
+      role:'Controls physical goods flows at borders, detects customs fraud and falsified trade documents, and refers potential border fraud cases to FIOD.',
+      topics:['Border controls','Customs fraud detection','Falsified trade documents','Container profiling','Free trade zone supervision'],
+      initiatives:['Joint container inspections','Trade data analytics with FIOD','HARC harbour cooperation'],
+      tags:['Border','Customs','Operational'] },
+
+    { id:'Politie', name:'Politie', category:'dutch', power:70, interest:70, radius:20, strength:78,
+      description:'Dutch national police. Collaborates with FIOD on TBML investigations that intersect with organised crime and logistics networks.',
+      role:'Collaborates on investigation and information sharing, particularly where TBML intersects with organised crime and logistics networks.',
+      topics:['Organised crime','Logistics networks','Information sharing','Joint investigation teams'],
+      initiatives:['Joint investigations on trade-based laundering linked to OCG','Logistics intelligence exchange'],
+      tags:['Police','Investigation partner'] },
+
+    { id:'FIU-NL', name:'FIU-NL', category:'dutch', power:60, interest:75, radius:18, strength:80,
+      description:'Financial Intelligence Unit Netherlands. Receives and analyses unusual transaction reports from reporting entities.',
+      role:'Reports suspicious activity to FIOD; analyses STRs from banks and trade finance parties that may indicate TBML patterns such as payments mismatched to trade volumes.',
+      topics:['Suspicious transaction reports','Trade-payment mismatch analysis','Bank reporting','Typology dissemination'],
+      initiatives:['STR-to-FIOD referrals for TBML signals','Trade finance pattern analysis'],
+      tags:['STR','Intelligence'] },
+
+    { id:'Belastingdienst', name:'Belastingdienst', category:'dutch', power:80, interest:80, radius:22, strength:85,
+      description:'Dutch Tax and Customs Administration. Provides fiscal intelligence to FIOD including VAT and import/export compliance data.',
+      role:'Provides fiscal intelligence including VAT carousel fraud signals and import/export compliance data relevant to TBML.',
+      topics:['VAT carousel signals','Import/export compliance','Transfer pricing data','Fiscal risk profiling'],
+      initiatives:['VAT-fraud intelligence sharing','Cross-checks of declared trade values'],
+      tags:['Fiscal intel','VAT','BFI'],
+      note:'BFI in source diagrams refers to Belastingdienst — full name used here.' },
+
+    { id:'DNB', name:'De Nederlandsche Bank (DNB)', category:'dutch', power:65, interest:55, radius:18, strength:62,
+      description:'Dutch central bank and AML supervisor for banks and trade finance providers.',
+      role:'Supervises banks and trade finance providers; its AML supervision findings may reveal TBML exposure in trade finance products and correspondent banking.',
+      topics:['AML supervision','Trade finance products','Correspondent banking risk','Bank examinations'],
+      initiatives:['Thematic reviews on trade finance AML','Supervisory feedback into FEC priorities'],
+      tags:['Supervisor','Banking'] },
+
+    // European
+    { id:'Europol', name:'Europol', category:'european', power:75, interest:80, radius:22, strength:84,
+      description:'EU agency for law enforcement cooperation. Supports cross-border TBML investigations through EMPACT and the EFECC.',
+      role:'Supports cross-border TBML investigations through EMPACT and the European Financial and Economic Crime Centre. Shares raw intelligence and provides partner referrals to FIOD.',
+      topics:['Cross-border intelligence','EMPACT financial crime priority','EFECC support','Partner referrals'],
+      initiatives:['Raw intelligence sharing with FIOD','EMPACT operational action days'],
+      tags:['EU intel','Cross-border','Shares raw intelligence'] },
+
+    { id:'OLAF', name:'OLAF', category:'european', power:70, interest:65, radius:20, strength:72,
+      description:'European Anti-Fraud Office. Investigates fraud against the EU budget, including customs fraud and misuse of trade preferences.',
+      role:'Investigates EU customs fraud and misuse of trade preferences; cooperates with FIOD on Dutch cases involving EU financial interests and provides information to FIOD.',
+      topics:['EU customs fraud','Trade preference abuse','Origin fraud','EU budget protection'],
+      initiatives:['Joint customs operations','Information sharing on origin fraud'],
+      tags:['EU fraud','Customs','Information'] },
+
+    { id:'Eurojust', name:'Eurojust', category:'european', power:80, interest:52, radius:20, strength:70,
+      description:'EU Agency for Criminal Justice Cooperation. Facilitates judicial cooperation in cross-border criminal cases.',
+      role:'Facilitates legal actions across borders in TBML cases and coordinates joint prosecution strategies.',
+      topics:['Joint Investigation Teams','MLA coordination','Cross-border evidence','Judicial cooperation'],
+      initiatives:['JIT coordination for TBML','Coordination meetings across MS'],
+      tags:['Judicial cooperation','Legal actions across borders'] },
+
+    { id:'EPPO', name:'EPPO', category:'european', power:74, interest:62, radius:20, strength:68,
+      description:'European Public Prosecutor\'s Office. Investigates and prosecutes crimes against the EU\'s financial interests.',
+      role:'Handles transnational cooperation on EU-level financial crime including TBML linked to EU budget fraud. Provides fallback on NL cases where EU financial interests are at stake.',
+      topics:['EU financial interests','Transnational prosecution','VAT fraud','Cross-border indictments'],
+      initiatives:['EU-level TBML prosecutions','Fallback prosecution on NL cases'],
+      tags:['Transnational cooperation','Fallback on NL'] },
+
+    { id:'ENFIN', name:'ENFIN', category:'european', power:50, interest:60, radius:16, strength:58,
+      description:'European Fiscal Intelligence Network. Forum for fiscal intelligence exchange between EU member states.',
+      role:'Shares knowledge and fiscal intelligence with FIOD, particularly on fiscal fraud patterns with a trade dimension.',
+      topics:['Fiscal intelligence','Trade-related fraud patterns','Inter-MS exchange'],
+      initiatives:['Pattern-sharing on trade-related fiscal fraud','Joint analytical products'],
+      tags:['Shares knowledge','Fiscal network'] },
+
+    // World
+    { id:'J5', name:'J5', category:'world', power:62, interest:70, radius:18, strength:74,
+      description:'Joint Chiefs of Global Tax Enforcement — Australia, Canada, the Netherlands, the UK and the US.',
+      role:'Targets transnational tax crime including trade-based structures used for cross-border tax evasion and TBML. FIOD is a member. Participates in working groups and tactic pools.',
+      topics:['Global tax crime','Trade-based evasion structures','Tactic pools','Joint investigations'],
+      initiatives:['J5 challenge days','Cross-jurisdictional TBML targeting'],
+      tags:['FIOD member','Tactic pools in working groups'] },
+
+    { id:'WCO', name:'WCO', category:'world', power:83, interest:38, radius:20, strength:60,
+      description:'World Customs Organization. Sets global customs standards and frameworks.',
+      role:'Sets global customs standards relevant to TBML detection, including trade data analysis frameworks and customs enforcement cooperation.',
+      topics:['Global customs standards','Trade data frameworks','Customs enforcement cooperation'],
+      initiatives:['SAFE Framework of Standards','Customs Enforcement Network'],
+      tags:['Standards','Customs'] },
+
+    { id:'IACCC', name:'IACCC', category:'world', power:54, interest:58, radius:16, strength:62,
+      description:'International Anti-Corruption Coordination Centre. Brings together law enforcement officers from multiple jurisdictions.',
+      role:'Supports FIOD where TBML intersects with international corruption. Group law enforcement officers work alongside FIOD.',
+      topics:['Grand corruption','Cross-border bribery','Asset tracing'],
+      initiatives:['Embedded law enforcement officers','Joint corruption-linked TBML cases'],
+      tags:['Group law enforcement officers','Anti-corruption'] },
+
+    { id:'GLoBE', name:'GLoBE Network', category:'world', power:60, interest:48, radius:16, strength:60,
+      description:'Global Law Enforcement Against Financial Crime. Operational network of financial crime investigators.',
+      role:'Facilitates global law enforcement partnerships and shares knowledge on TBML typologies.',
+      topics:['Operational network','TBML typologies','Global partnerships'],
+      initiatives:['Typology exchange','Joint operational requests'],
+      tags:['Global network','Knowledge sharing'] },
+
+    { id:'FATF', name:'FATF', category:'world', power:92, interest:55, radius:24, strength:75,
+      description:'Financial Action Task Force. Intergovernmental body setting global AML and CFT standards.',
+      role:'Sets the international TBML standards framework, including dedicated TBML guidance and mutual evaluation methodology that shapes the Dutch legal and operational environment.',
+      topics:['TBML guidance','Mutual evaluation methodology','Global AML/CFT standards'],
+      initiatives:['TBML typologies and guidance','Mutual evaluation reports'],
+      tags:['Standards','High influence'] },
+
+    { id:'OECD', name:'OECD', category:'world', power:77, interest:46, radius:20, strength:58,
+      description:'Organisation for Economic Co-operation and Development. Sets policy frameworks on tax and trade.',
+      role:'Provides policy frameworks relevant to TBML, particularly around transfer pricing, tax transparency, and cross-border trade tax compliance.',
+      topics:['Transfer pricing','Tax transparency','Cross-border trade tax compliance'],
+      initiatives:['BEPS framework','Tax transparency standards'],
+      tags:['Policy','Standards'] },
+
+    // Collaboration platforms
+    { id:'AMLC', name:'AMLC', category:'platform', power:60, interest:85, radius:20, strength:88,
+      description:'Anti Money Laundering Centre. Knowledge centre for AML/TBML, embedded with FIOD.',
+      role:'FIOD-embedded knowledge centre for AML including TBML. Produces TBML typologies, red-flag indicators, and intelligence signals.',
+      topics:['TBML typologies','Red-flag indicators','Intelligence signals','Public-private knowledge'],
+      initiatives:['TBML red-flag publications','Sector-specific typology bulletins'],
+      tags:['Knowledge centre','Embedded with FIOD'],
+      note:'AMLC is a knowledge centre — it does not conduct investigations.' },
+
+    { id:'FEC', name:'FEC', category:'platform', power:70, interest:90, radius:22, strength:90,
+      description:'Financieel Expertise Centrum. Multi-agency cooperation platform across Dutch financial-crime actors.',
+      role:'Multi-agency cooperation platform coordinating intelligence sharing and joint TBML priority-setting across Belastingdienst, DNB, FIOD, FIU-NL, OM, and Politie.',
+      topics:['Cross-agency coordination','TBML priority-setting','Joint intelligence products'],
+      initiatives:['FEC TBML thematic projects','Joint priority statements'],
+      tags:['Platform','Multi-agency'],
+      note:'FEC is a cooperation platform, not a single agency.' }
+  ];
+
+  // ---- Link data (network view) ----
+  // Each link: target stakeholder id, weight 1..5, label
+  const LINKS_TO_FIOD = [
+    { id:'Europol',   weight:5, label:'shares raw intelligence' },
+    { id:'IACCC',     weight:3, label:'group law enforcement officers' },
+    { id:'ENFIN',     weight:3, label:'shares knowledge' },
+    { id:'OLAF',      weight:4, label:'information' },
+    { id:'EPPO',      weight:4, label:'transnational cooperation / fallback on NL' },
+    { id:'Eurojust',  weight:4, label:'legal actions across borders' },
+    { id:'J5',        weight:4, label:'tactic pools in working groups' },
+    { id:'Douane',    weight:5, label:'potential border fraud cases' },
+    { id:'Politie',   weight:4, label:'investigation and information collaboration' },
+    { id:'OM',        weight:5, label:'directs investigations / brings cases' },
+    { id:'FIU-NL',    weight:5, label:'reports suspicious activity' },
+    { id:'Belastingdienst', weight:5, label:'fiscal intelligence' },
+    { id:'DNB',       weight:3, label:'supervisory signals' },
+    { id:'AMLC',      weight:5, label:'typologies and signals' },
+    { id:'FEC',       weight:5, label:'multi-agency coordination' },
+    { id:'FATF',      weight:3, label:'standards' },
+    { id:'WCO',       weight:3, label:'customs standards' },
+    { id:'OECD',      weight:2, label:'policy frameworks' },
+    { id:'GLoBE',     weight:3, label:'global network' },
+    { id:'Judiciary', weight:2, label:'via OM' }
+  ];
+
+  // ---- State ----
+  const state = {
+    view: 'matrix',     // 'matrix' | 'network'
+    filter: 'all',      // 'all' | 'dutch' | 'european' | 'world' | 'platform'
+    hoverId: null,
+    selectedId: null,
+    positions: new Map() // id -> {x,y,r}
+  };
+
+  // ---- DOM refs ----
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const tooltip = document.getElementById('tooltip');
+  const detail = document.getElementById('detail');
+
+  // ---- Sizing & DPI ----
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width  = Math.round(rect.width  * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+  window.addEventListener('resize', resize);
+
+  // ---- Helpers ----
+  function getStakeholder(id){ return STAKEHOLDERS.find(s => s.id === id); }
+  function visibleNodes(){
+    if (state.filter === 'all') return STAKEHOLDERS.slice();
+    return STAKEHOLDERS.filter(s => s.category === state.filter || s.id === 'FIOD');
+  }
+  function cssVar(name){
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  // ---- Drawing ----
+  function draw(){
+    state.positions.clear();
+    const rect = canvas.getBoundingClientRect();
+    ctx.clearRect(0,0,rect.width, rect.height);
+
+    if (state.view === 'matrix') drawMatrix(rect);
+    else drawNetwork(rect);
+
+    drawSelectionRing();
+  }
+
+  function drawMatrix(rect){
+    const padL = 70, padR = 50, padT = 40, padB = 70;
+    const W = rect.width - padL - padR;
+    const H = rect.height - padT - padB;
+    // Inset so largest nodes never clip against the plot edge
+    const insetX = 36, insetY = 36;
+
+    // Quadrant backgrounds
+    const qA = cssVar('--quad-bg-a'), qB = cssVar('--quad-bg-b');
+    ctx.fillStyle = qA;
+    ctx.fillRect(padL,         padT,         W/2, H/2); // top-left
+    ctx.fillRect(padL + W/2,   padT + H/2,   W/2, H/2); // bottom-right
+    ctx.fillStyle = qB;
+    ctx.fillRect(padL + W/2,   padT,         W/2, H/2); // top-right
+    ctx.fillRect(padL,         padT + H/2,   W/2, H/2); // bottom-left
+
+    // Grid lines
+    const grid = cssVar('--grid');
+    ctx.strokeStyle = grid;
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 10; i++){
+      const x = padL + (W/10) * i;
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + H); ctx.stroke();
+      const y = padT + (H/10) * i;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + W, y); ctx.stroke();
+    }
+
+    // Axes
+    const axis = cssVar('--axis');
+    ctx.strokeStyle = axis; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(padL, padT + H); ctx.lineTo(padL + W, padT + H); ctx.stroke();
+
+    // Axis labels
+    ctx.fillStyle = cssVar('--text');
+    ctx.font = '600 12px -apple-system, "Segoe UI", Roboto, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Interest in FIOD TBML cooperation →', padL + W/2, rect.height - 18);
+    ctx.save();
+    ctx.translate(20, padT + H/2);
+    ctx.rotate(-Math.PI/2);
+    ctx.fillText('Influence / power →', 0, 0);
+    ctx.restore();
+
+    // Quadrant labels
+    ctx.fillStyle = cssVar('--text-muted');
+    ctx.font = '600 11px -apple-system, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('HIGH POWER · LOW INTEREST',  padL + 10, padT + 16);
+    ctx.textAlign = 'right';
+    ctx.fillText('HIGH POWER · HIGH INTEREST', padL + W - 10, padT + 16);
+    ctx.textAlign = 'left';
+    ctx.fillText('LOW POWER · LOW INTEREST',   padL + 10, padT + H - 8);
+    ctx.textAlign = 'right';
+    ctx.fillText('LOW POWER · HIGH INTEREST',  padL + W - 10, padT + H - 8);
+
+    // Tick labels
+    ctx.fillStyle = cssVar('--text-muted');
+    ctx.font = '500 10px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    for (let v = 0; v <= 100; v += 25){
+      const x = padL + (v/100) * W;
+      ctx.fillText(String(v), x, padT + H + 14);
+    }
+    ctx.textAlign = 'right';
+    for (let v = 0; v <= 100; v += 25){
+      const y = padT + H - (v/100) * H;
+      ctx.fillText(String(v), padL - 6, y + 3);
+    }
+
+    // Plot nodes — apply inset so corner nodes don't clip
+    const nodes = visibleNodes();
+    const plotW = W - insetX * 2;
+    const plotH = H - insetY * 2;
+    nodes.forEach(n => {
+      const x = padL + insetX + (n.interest/100) * plotW;
+      const y = padT + insetY + plotH - (n.power/100) * plotH;
+      const r = nodeRadius(n);
+      drawNode(n, x, y, r);
+      state.positions.set(n.id, { x, y, r });
+    });
+
+    // Labels centred on each node (short form for OM / DNB)
+    nodes.forEach(n => {
+      const p = state.positions.get(n.id);
+      drawLabel(displayName(n), p.x, p.y);
+    });
+  }
+
+  function drawNetwork(rect){
+    const cx = rect.width / 2;
+    const cy = rect.height / 2;
+
+    // Outer ring must fit inside the canvas (allowing for node radius + label).
+    // Use the smaller of the half-width / half-height as the budget.
+    const margin = 60; // ~ max node radius (30) + label band (~18) + breathing room
+    const maxR = Math.min(rect.width / 2, rect.height / 2) - margin;
+    const outerR = Math.max(140, maxR);
+    const midR   = outerR * 0.68;
+    const innerR = outerR * 0.40;
+
+    const ringOf = { dutch: innerR, platform: midR, european: midR, world: outerR };
+
+    // Filter visible (always include FIOD)
+    const nodes = visibleNodes();
+    const fiod  = getStakeholder('FIOD');
+
+    // Group by ring
+    const grouped = {};
+    nodes.forEach(n => {
+      if (n.id === 'FIOD') return;
+      const r = ringOf[n.category];
+      if (!grouped[r]) grouped[r] = [];
+      grouped[r].push(n);
+    });
+
+    // Pre-compute positions
+    const positions = new Map();
+    Object.keys(grouped).forEach(rKey => {
+      const r = Number(rKey);
+      const arr = grouped[rKey];
+      const count = arr.length;
+      // Distribute around the circle
+      arr.forEach((n, i) => {
+        const angle = (-Math.PI/2) + (i / count) * Math.PI * 2;
+        const x = cx + r * Math.cos(angle);
+        const y = cy + r * Math.sin(angle);
+        positions.set(n.id, { x, y, r: nodeRadius(n) });
+      });
+    });
+    positions.set('FIOD', { x: cx, y: cy, r: nodeRadius(fiod) });
+
+    // Draw ring guides
+    ctx.strokeStyle = cssVar('--grid');
+    ctx.lineWidth = 1;
+    [innerR, midR, outerR].forEach(rr => {
+      ctx.beginPath();
+      ctx.arc(cx, cy, rr, 0, Math.PI*2);
+      ctx.stroke();
+    });
+
+    // Draw links from FIOD outward
+    nodes.forEach(n => {
+      if (n.id === 'FIOD') return;
+      const link = LINKS_TO_FIOD.find(l => l.id === n.id);
+      if (!link) return;
+      const p = positions.get(n.id);
+      if (!p) return;
+      const w = link.weight;
+      ctx.strokeStyle = hexWithAlpha(CAT[n.category].color, 0.25 + 0.12*w);
+      ctx.lineWidth = 0.8 + w * 0.6;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    });
+
+    // Draw nodes
+    nodes.forEach(n => {
+      const p = positions.get(n.id);
+      if (!p) return;
+      drawNode(n, p.x, p.y, p.r);
+      state.positions.set(n.id, p);
+    });
+
+    // Labels centred on each node (short form for OM / DNB)
+    nodes.forEach(n => {
+      const p = positions.get(n.id);
+      if (!p) return;
+      drawLabel(displayName(n), p.x, p.y);
+    });
+  }
+
+  function nodeRadius(n){
+    // 25% smaller than the previous 8..30 range -> 6..22.5 based on influence
+    return (8 + (n.power/100) * 22) * 0.75;
+  }
+
+  function drawNode(n, x, y, r){
+    const color = CAT[n.category].color;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI*2);
+    ctx.fillStyle = hexWithAlpha(color, 0.85);
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+
+    if (n.id === 'FIOD'){
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(x, y, r - 3, 0, Math.PI*2);
+      ctx.stroke();
+    }
+  }
+
+  function displayName(n){
+    // On the canvas, show just the abbreviation when the full name is written
+    // as "Full Name (ABBR)" — so "Openbaar Ministerie (OM)" -> "OM",
+    // "De Nederlandsche Bank (DNB)" -> "DNB". Tooltip and detail panel keep
+    // the full name.
+    const m = n.name.match(/\(([^)]+)\)\s*$/);
+    return m ? m[1] : n.name;
+  }
+
+  function drawLabel(text, x, y){
+    // No halo behind the text. White fill with a dark stroke keeps the
+    // label readable on top of the coloured circle AND on the canvas
+    // background when the text overflows a small circle.
+    ctx.font = '700 10.5px -apple-system, "Segoe UI", Roboto, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.miterLimit = 2;
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = 'rgba(20,33,61,0.85)';
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(text, x, y);
+  }
+
+  function drawSelectionRing(){
+    const id = state.selectedId || state.hoverId;
+    if (!id) return;
+    const p = state.positions.get(id);
+    if (!p) return;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r + 5, 0, Math.PI*2);
+    ctx.strokeStyle = state.selectedId === id ? '#14213d' : '#6e7790';
+    ctx.lineWidth = state.selectedId === id ? 2 : 1.5;
+    ctx.setLineDash(state.selectedId === id ? [] : [3,3]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function hexWithAlpha(hex, a){
+    const m = hex.replace('#','');
+    const r = parseInt(m.substring(0,2),16);
+    const g = parseInt(m.substring(2,4),16);
+    const b = parseInt(m.substring(4,6),16);
+    return `rgba(${r},${g},${b},${a})`;
+  }
+
+  // ---- Mouse interactions ----
+  function pickNode(mx, my){
+    let best = null, bestDist = Infinity;
+    state.positions.forEach((p, id) => {
+      const dx = mx - p.x, dy = my - p.y;
+      const d = Math.sqrt(dx*dx + dy*dy);
+      if (d <= p.r + 2 && d < bestDist){ bestDist = d; best = id; }
+    });
+    return best;
+  }
+
+  canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const id = pickNode(mx, my);
+    if (id !== state.hoverId){
+      state.hoverId = id;
+      canvas.style.cursor = id ? 'pointer' : 'default';
+      draw();
+    }
+    if (id){
+      const n = getStakeholder(id);
+      showTooltip(n, e.offsetX, e.offsetY);
+    } else {
+      hideTooltip();
+    }
+  });
+  canvas.addEventListener('mouseleave', () => {
+    state.hoverId = null;
+    hideTooltip();
+    draw();
+  });
+  canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const id = pickNode(mx, my);
+    if (id){
+      state.selectedId = id;
+      openDetail(getStakeholder(id));
+    } else {
+      state.selectedId = null;
+      closeDetail();
+    }
+    draw();
+  });
+
+  function showTooltip(n, x, y){
+    const cat = CAT[n.category];
+    tooltip.innerHTML = `
+      <div class="tooltip-title">${escapeHtml(n.name)}</div>
+      <span class="tooltip-cat" style="background:${cat.color}">${cat.label}</span>
+      <div class="tooltip-scores">Influence ${n.power} · Interest ${n.interest}</div>
+      <div class="tooltip-tags">${n.tags.map(t => escapeHtml(t)).join(' · ')}</div>
+    `;
+    const wrapRect = canvas.parentElement.getBoundingClientRect();
+    const tw = 240;
+    let left = x + 14;
+    if (left + tw > wrapRect.width) left = x - tw - 14;
+    tooltip.style.left = left + 'px';
+    tooltip.style.top  = (y + 12) + 'px';
+    tooltip.classList.add('show');
+  }
+  function hideTooltip(){ tooltip.classList.remove('show'); }
+
+  function openDetail(n){
+    const cat = CAT[n.category];
+    document.getElementById('detailCat').textContent = cat.label;
+    document.getElementById('detailCat').style.background = cat.color;
+    document.getElementById('detailName').textContent = n.name;
+    document.getElementById('detailDesc').textContent = n.description;
+    document.getElementById('detailRole').textContent = n.role;
+    document.getElementById('detailTopics').innerHTML = n.topics.map(t => `<li>${escapeHtml(t)}</li>`).join('');
+    document.getElementById('detailInit').innerHTML = n.initiatives.map(t => `<li>${escapeHtml(t)}</li>`).join('');
+    document.getElementById('detailStrength').style.width = n.strength + '%';
+    document.getElementById('detailStrengthVal').textContent = n.strength + ' / 100';
+    document.getElementById('detailTags').innerHTML = n.tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('');
+    const noteEl = document.getElementById('detailNote');
+    if (n.note){
+      noteEl.innerHTML = `<div class="note">${escapeHtml(n.note)}</div>`;
+    } else {
+      noteEl.innerHTML = '';
+    }
+    detail.classList.add('open');
+  }
+  function closeDetail(){
+    detail.classList.remove('open');
+    state.selectedId = null;
+  }
+  document.getElementById('detailClose').addEventListener('click', () => {
+    closeDetail();
+    draw();
+  });
+
+  // ---- Filter & view chips ----
+  document.querySelectorAll('.filter-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      state.filter = chip.dataset.filter;
+      draw();
+    });
+  });
+  document.querySelectorAll('.view-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.view-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      state.view = chip.dataset.view;
+      draw();
+    });
+  });
+
+  // ---- Summary lists ----
+  function renderSummary(){
+    // Top by influence (power)
+    const topInf = STAKEHOLDERS.slice().sort((a,b) => b.power - a.power).slice(0,5);
+    document.getElementById('sumInfluence').innerHTML = topInf.map((n,i) => `
+      <li><span class="sum-rank">${i+1}.</span><span class="dot" style="background:${CAT[n.category].color}"></span>${escapeHtml(n.name)}<span style="margin-left:auto;color:var(--text-muted);font-size:11px">${n.power}</span></li>
+    `).join('');
+
+    // Top by operational relevance (strength)
+    const topRel = STAKEHOLDERS.slice().sort((a,b) => b.strength - a.strength).slice(0,5);
+    document.getElementById('sumRelevance').innerHTML = topRel.map((n,i) => `
+      <li><span class="sum-rank">${i+1}.</span><span class="dot" style="background:${CAT[n.category].color}"></span>${escapeHtml(n.name)}<span style="margin-left:auto;color:var(--text-muted);font-size:11px">${n.strength}</span></li>
+    `).join('');
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // ---- Init ----
+  renderSummary();
+  resize();
+
+})();
+</script>
+</body>
+</html>
